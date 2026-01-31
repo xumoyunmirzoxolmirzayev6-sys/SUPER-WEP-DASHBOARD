@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Web Dashboard</title>
+
+<style>
+:root{
+    --bg: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    --card: rgba(0,0,0,0.6);
+    --text: white;
+    --accent: #00ffcc;
+}
+
+.light{
+    --bg: linear-gradient(135deg,#f5f7fa,#c3cfe2);
+    --card: white;
+    --text: #222;
+    --accent: #0077ff;
+}
+
+body{
+    margin:0;
+    font-family:Segoe UI,Arial;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    transition:0.3s;
+}
+
+h1{text-align:center;padding:15px;margin:0}
+
+.toggle{
+    position:fixed;
+    top:10px;
+    right:10px;
+    background:var(--accent);
+    border:none;
+    border-radius:20px;
+    padding:8px 15px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:15px;
+    padding:15px;
+    flex:1;
+}
+
+.card{
+    background:var(--card);
+    border-radius:15px;
+    padding:15px;
+    text-align:center;
+    box-shadow:0 0 15px rgba(0,0,0,0.2);
+}
+
+.big{font-size:40px;margin:10px 0;color:var(--accent)}
+
+button{
+    padding:8px 15px;
+    border:none;
+    border-radius:8px;
+    background:var(--accent);
+    cursor:pointer;
+    font-weight:bold;
+    margin:3px;
+}
+
+input{padding:7px;border-radius:6px;border:none;text-align:center}
+
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.calc input{grid-column:span 4;font-size:22px;padding:10px}
+
+footer{
+    text-align:center;
+    padding:15px;
+    font-size:14px;
+    color:#aaa;
+    letter-spacing:2px;
+    opacity:0.8;
+}
+</style>
+</head>
+
+<body>
+
+<button class="toggle" onclick="toggleMode()">🌙 / ☀</button>
+
+<h1>🌐 Super Web Dashboard</h1>
+
+<div class="grid">
+
+<div class="card"><h2>⏰ Toshkent</h2><div class="big" id="toshkent"></div></div>
+<div class="card"><h2>🌍 London</h2><div class="big" id="london"></div></div>
+<div class="card"><h2>🗽 New York</h2><div class="big" id="newyork"></div></div>
+
+<div class="card"><h2>🌦 Ob-havo</h2><div id="weather">Yuklanmoqda...</div></div>
+
+<div class="card"><h2>📆 Kalendar</h2><div id="calendar"></div></div>
+
+<div class="card">
+<h2>⏱ Sekundomer</h2>
+<div class="big" id="stopwatch">00:00:00</div>
+<button onclick="swStart()">Start</button>
+<button onclick="swStop()">Stop</button>
+<button onclick="swReset()">Reset</button>
+</div>
+
+<div class="card">
+<h2>⏳ Taymer</h2>
+<input id="timerInput" placeholder="Sek"><br><br>
+<div class="big" id="timer">00</div>
+<button onclick="timerStart()">Start</button>
+</div>
+
+<div class="card">
+<h2>🧮 Kalkulyator</h2>
+<div class="calc">
+<input id="calc" disabled>
+<button onclick="add('7')">7</button><button onclick="add('8')">8</button><button onclick="add('9')">9</button><button onclick="add('/')">÷</button>
+<button onclick="add('4')">4</button><button onclick="add('5')">5</button><button onclick="add('6')">6</button><button onclick="add('*')">×</button>
+<button onclick="add('1')">1</button><button onclick="add('2')">2</button><button onclick="add('3')">3</button><button onclick="add('-')">−</button>
+<button onclick="add('0')">0</button><button onclick="add('.')">.</button><button onclick="calcClear()">C</button><button onclick="add('+')">+</button>
+<button onclick="calculate()" style="grid-column:span 4;">=</button>
+</div>
+</div>
+
+</div>
+
+<footer>✨ CREATE BY XUMOYUNMIRZO ✨</footer>
+
+<script>
+function toggleMode(){
+    document.body.classList.toggle("light");
+}
+
+// Soatlar
+function worldClock(){
+    let now=new Date();
+    toshkent.innerHTML=now.toLocaleTimeString("uz-UZ",{timeZone:"Asia/Tashkent"});
+    london.innerHTML=now.toLocaleTimeString("en-GB",{timeZone:"Europe/London"});
+    newyork.innerHTML=now.toLocaleTimeString("en-US",{timeZone:"America/New_York"});
+}
+setInterval(worldClock,1000); worldClock();
+
+// Ob-havo
+navigator.geolocation.getCurrentPosition(p=>{
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&current_weather=true`)
+    .then(r=>r.json()).then(d=>{
+        weather.innerHTML=`🌡 ${d.current_weather.temperature}°C<br>💨 ${d.current_weather.windspeed} km/h`;
+    });
+});
+
+// Sekundomer
+let sw=0, swInt;
+function swStart(){ if(swInt) return; swInt=setInterval(()=>{sw++; let h=Math.floor(sw/3600),m=Math.floor(sw%3600/60),s=sw%60;
+stopwatch.innerHTML=`${h.toString().padStart(2,"0")}:${m.toString().padStart(2,"0")}:${s.toString().padStart(2,"0")}`;},1000);}
+function swStop(){clearInterval(swInt); swInt=null;}
+function swReset(){swStop(); sw=0; stopwatch.innerHTML="00:00:00";}
+
+// Taymer
+let tInt;
+function timerStart(){
+    let t=parseInt(timerInput.value);
+    if(!t) return alert("Sekund kiriting");
+    timer.innerHTML=t;
+    clearInterval(tInt);
+    tInt=setInterval(()=>{t--; timer.innerHTML=t; if(t<=0){clearInterval(tInt); alert("⏰ Taymer tugadi!");}},1000);
+}
+
+// Kalkulyator
+function add(v){calc.value+=v;}
+function calcClear(){calc.value="";}
+function calculate(){try{calc.value=eval(calc.value);}catch{alert("Xato!");}}
+</script>
+
+</body>
+</html>
